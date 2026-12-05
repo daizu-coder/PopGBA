@@ -55,7 +55,7 @@ SOURCES_CORE := \
 	$(COREROOT)/bios_data.S $(COREROOT)/arm/arm_stub.S
 
 SOURCES_CE := ce_main.c ce_log.c ce_gapi.c ce_input.c ce_audio.c ce_video.c \
-	ce_config.c ce_lang.c ce_bmpfont.c ce_fileopen.c ce_filestream.c ce_fopen_utf8.c
+	ce_config.c ce_lang.c ce_bmpfont.c ce_fileopen.c ce_filestream.c ce_fopen_utf8.c ce_rombuf.c
 
 # MMAP_JIT_CACHE / HAVE_MMAP are left off (arm_stub.S owns the .bss
 # layout).  INLINE and __LIBRETRO__ match upstream's own Makefile DEFINES.
@@ -63,6 +63,10 @@ DEFINES  += -DHAVE_STDINT_H -DHAVE_INTTYPES_H -DHAVE_STRINGS_H
 DEFINES  += -DINLINE=inline -D__LIBRETRO__
 DEFINES  += -DFRONTEND_SUPPORTS_RGB565
 DEFINES  += -DHAVE_DYNAREC -DARM_ARCH
+# retro_init()'s init_gamepak_buffer() allocates no ROM buffers
+# (ROM_BUFFER_SIZE is only that loop's limit; gpsp_config.h has #ifndef).
+# ce_rombuf.c allocates them per ROM, sized to the ROM - see there.
+DEFINES  += -DROM_BUFFER_SIZE=0
 
 INCLUDES += -I. -Icompat
 INCLUDES += -I$(COREROOT)

@@ -29,6 +29,7 @@
 #include "ce_bmpfont.h"
 #include "ce_fileopen.h"
 #include "ce_resource.h"
+#include "ce_rombuf.h"
 
 static const wchar_t kWndClassName[] = CE_APP_WND_CLASS;
 static const wchar_t kMutexName[]    = CE_APP_MUTEX_NAME;
@@ -40,7 +41,6 @@ static const wchar_t kAppTitle[]     = CE_APP_TITLE;
 extern unsigned int gamepak_buffer_count; /* u32: 1MB ROM buffers allocated */
 extern unsigned int gamepak_size;         /* u32: ROM size in bytes */
 void memory_term(void);
-void init_gamepak_buffer(void);
 bool gamepak_must_swap(void);
 
 static HWND   g_hwnd     = NULL;
@@ -755,21 +755,17 @@ static int LoadRomPath(HWND hwnd, const wchar_t *romPath)
         CeSaveSramCheckpoint(); /* g_romPath/the core's SRAM/s_srmFileExists still refer to the *previous* game here - new one isn't loaded yet */
         retro_unload_game();
 
-        /* Back to the state retro_init() left, as a fresh process (the
-         * old JIT-on switch path) had it: memory_term() closes the
-         * previous ROM file (load_gamepak_raw() would otherwise reopen
-         * over it and leak it) and frees the ROM buffers,
-         * init_gamepak_buffer() allocates them again and resets the
-         * ROM page LRU queue. Without the reset, load_gamepak_raw()
-         * evicts the previous game's pages from the queue and unmaps
-         * pages of the new game it has just mapped; the JIT's ROM reads
-         * (ld_rdmap_*, used when the whole ROM fits in the buffers)
-         * don't check for unmapped pages and crashed on them. Only after
-         * a successful load: a failed one never gets as far as using
-         * the queue. Nothing runs between here and the new game's
+        /* memory_term() closes the previous ROM file (load_gamepak_raw()
+         * would otherwise reopen over it and leak it) and frees the ROM
+         * buffers. The new ROM's buffers come from CeRomBuffersAlloc()
+         * below, which also resets the ROM page LRU queue. Without the
+         * reset, load_gamepak_raw() evicts the previous game's pages
+         * from the queue and unmaps pages of the new game it has just
+         * mapped; the JIT's ROM reads (ld_rdmap_*, used when the whole
+         * ROM fits in the buffers) don't check for unmapped pages and
+         * crashed on them. Nothing runs between here and the new game's
          * remap of the ROM area. */
         memory_term();
-        init_gamepak_buffer();
 
         /* Nothing of the previous game may reach the screen or speaker
          * once the new one starts: the WM_PAINT that follows the load
@@ -781,6 +777,30 @@ static int LoadRomPath(HWND hwnd, const wchar_t *romPath)
     }
 
     CeShowLoadingScreen(hwnd);
+
+    /* ROM buffers sized to this ROM, leaving CE_ROMBUF_RESERVE_BYTES of
+     * physical memory free (ce_rombuf.c; the core is built with
+     * ROM_BUFFER_SIZE=0, so retro_init() allocated none). Whatever does
+     * not fit is paged from the file. With too few blocks the game would
+     * mostly run from the SD card, and the device is short of memory
+     * anyway, so don't load it. */
+    {
+        CeRomBufInfo rb;
+        unsigned got = CeRomBuffersAlloc(romPath, &rb);
+        CeLog("LoadRomPath: ROM buffers %u MiB (wanted %u, stop=%s, reserve %lu, free %lu -> %lu)",
+              got, rb.want, rb.stop, rb.reserve, rb.availBefore, rb.availAfter);
+        if (CeRomBuffersTooFew(got, rb.want))
+        {
+            memory_term(); /* give the few blocks back */
+            CeLog("LoadRomPath: too few ROM buffers, not loading");
+            CeShowMsgBox(hwnd, CeLangIsJapanese()
+                ? L"\x30e1\x30e2\x30ea\x304c\x8db3\x308a\x307e\x305b\x3093\x3002PopGBA \x3092\x8d77\x52d5\x3057\x76f4\x3057\x3066\x304b\x3089\x958b\x3044\x3066\x304f\x3060\x3055\x3044\x3002" /* メモリが足りません。PopGBA を起動し直してから開いてください。 */
+                : L"Not enough memory. Restart PopGBA, then open the ROM.");
+            g_romLoaded = 0;
+            RedrawWindow(hwnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW);
+            return 0;
+        }
+    }
 
     WidePathToNarrow(romPath, pathUtf8, sizeof(pathUtf8));
     CeLog("LoadRomPath: ROM path resolved to \"%s\"", pathUtf8);
