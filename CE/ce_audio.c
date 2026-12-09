@@ -52,8 +52,7 @@
  * HW-verified 2026-08-31: with this 24576 default plus the frame-pacer
  * catch-up (ce_main.c) and the underrun fade (below), at Frame Skip 4 the
  * partial-underrun chop drops from ~33/s (round 33: 6144 ring, no
- * catch-up) to 0.36/s - below the rival binary-only "comparison" WinCE
- * gpSP port's ~1.0/s. New installs get 24576; a device whose config
+ * catch-up) to 0.36/s. New installs get 24576; a device whose config
  * still holds an older SoundBufferFrames keeps it (NearestBufferChoice
  * snap) - unreleased, so no migration. See the dev notes round 34 / 34b for
  * the full debug-log + recorded-WAV numbers. */
