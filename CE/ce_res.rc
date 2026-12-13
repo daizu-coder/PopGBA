@@ -212,7 +212,7 @@ END
  * CeLogIsEnabled()) as the source of
  * truth and paints box+check itself from WM_DRAWITEM via
  * CeBmpFontDrawOwnerCheckbox(). */
-IDD_VIDEOCONFIG DIALOG 0, 0, 190, 136
+IDD_VIDEOCONFIG DIALOG 0, 0, 190, 154
 STYLE DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
 CAPTION "Video Config"
 FONT 9, "Tahoma"
@@ -224,23 +224,32 @@ BEGIN
 
     CHECKBOX    "Color Correction", IDC_VC_COLORCORRECT,  8, 24, 160, 12, BS_OWNERDRAW
 
-    LTEXT       "Frame Skip:",  IDC_VC_LBL_FRAMESKIP,   8, 42,  90, 12
-    PUSHBUTTON  "-",            IDC_VC_FRAMESKIP_DOWN, 100, 40,  14, 12, BS_OWNERDRAW
-    PUSHBUTTON  "Off",          IDC_VC_FRAMESKIP_LABEL,116, 39,  26, 14, WS_TABSTOP | BS_OWNERDRAW
-    PUSHBUTTON  "+",            IDC_VC_FRAMESKIP_UP,   144, 40,  14, 12, BS_OWNERDRAW
+    /* Skip Mode (v1.4.0): a new row where Frame Skip was; everything
+     * below it moved down 18 and the dialog grew 136 -> 154, the same
+     * height as IDD_MAINMENU (same as PopSNES v1.5.0). The value is 40
+     * wide (like Scale) so "Manual" fits. */
+    LTEXT       "Skip Mode:",   IDC_VC_LBL_FSMODE,      8, 42,  90, 12
+    PUSHBUTTON  "-",            IDC_VC_FSMODE_MINUS,   100, 40,  14, 12, BS_OWNERDRAW
+    PUSHBUTTON  "Auto",         IDC_VC_FSMODE_VALUE,   116, 39,  40, 14, WS_TABSTOP | BS_OWNERDRAW
+    PUSHBUTTON  "+",            IDC_VC_FSMODE_PLUS,    158, 40,  14, 12, BS_OWNERDRAW
+
+    LTEXT       "Frame Skip:",  IDC_VC_LBL_FRAMESKIP,   8, 60,  90, 12
+    PUSHBUTTON  "-",            IDC_VC_FRAMESKIP_DOWN, 100, 58,  14, 12, BS_OWNERDRAW
+    PUSHBUTTON  "Off",          IDC_VC_FRAMESKIP_LABEL,116, 57,  26, 14, WS_TABSTOP | BS_OWNERDRAW
+    PUSHBUTTON  "+",            IDC_VC_FRAMESKIP_UP,   144, 58,  14, 12, BS_OWNERDRAW
 
     /* This row's "-/value/+" group is centred within the dialog's own
      * 190 width - it has no leading caption of its own to align under.
      * IDC_VC_JAPANESE shows the real "日本語"/"English" drawn by the
      * Shinonome font from WM_DRAWITEM (ce_video.c's UpdateLanguageLabel). */
-    PUSHBUTTON  "-",              IDC_VC_LANG_MINUS,      34, 61,  14, 12, BS_OWNERDRAW
-    PUSHBUTTON  "English",        IDC_VC_JAPANESE,        50, 60,  90, 14, WS_TABSTOP | BS_OWNERDRAW
-    PUSHBUTTON  "+",              IDC_VC_LANG_PLUS,      142, 61,  14, 12, BS_OWNERDRAW
+    PUSHBUTTON  "-",              IDC_VC_LANG_MINUS,      34, 79,  14, 12, BS_OWNERDRAW
+    PUSHBUTTON  "English",        IDC_VC_JAPANESE,        50, 78,  90, 14, WS_TABSTOP | BS_OWNERDRAW
+    PUSHBUTTON  "+",              IDC_VC_LANG_PLUS,      142, 79,  14, 12, BS_OWNERDRAW
 
     /* Round 64: the "Open Last Folder" checkbox was removed (user
      * request) - the picker now always reopens the last ROM's folder
      * (ce_fileopen.c). Debug Log / OK moved up 16 DLU, dialog 132->116. */
-    CHECKBOX    "Enable Debug Log", IDC_VC_DEBUGLOG,      8, 74, 174, 12, BS_OWNERDRAW
+    CHECKBOX    "Enable Debug Log", IDC_VC_DEBUGLOG,      8, 92, 174, 12, BS_OWNERDRAW
 
     /* Main menu key: caption and key button on one row, laid out like
      * Frame Skip above (button at x=100, caption 4 below the button's
@@ -255,11 +264,13 @@ BEGIN
      * reach 2 rows below the 16px cell, likely onto the XOR focus
      * rectangle or past the button's bottom edge. Its center is y=96.
      * OK moved down 20 (92 -> 112) and the dialog grew 116 -> 136,
-     * inside IDD_MAINMENU's 210x154. */
-    LTEXT       "Main Menu Key:", IDC_VC_LBL_MENUKEY,     8, 92,  90, 12
-    PUSHBUTTON  "None",         IDC_VC_MENUKEY,         100, 88,  80, 16, WS_TABSTOP | BS_OWNERDRAW
+     * inside IDD_MAINMENU's 210x154. v1.4.0: this row and OK moved down
+     * another 18 for the Skip Mode row (Main Menu Key's center y=114, OK
+     * 112 -> 130, dialog 136 -> 154). */
+    LTEXT       "Main Menu Key:", IDC_VC_LBL_MENUKEY,     8, 110, 90, 12
+    PUSHBUTTON  "None",         IDC_VC_MENUKEY,         100, 106, 80, 16, WS_TABSTOP | BS_OWNERDRAW
 
-    DEFPUSHBUTTON "OK",  IDOK,                          70, 112, 50, 14, BS_OWNERDRAW
+    DEFPUSHBUTTON "OK",  IDOK,                          70, 130, 50, 14, BS_OWNERDRAW
 END
 
 /* Custom ROM picker (see ce_fileopen.c) - replaces GetOpenFileNameW().

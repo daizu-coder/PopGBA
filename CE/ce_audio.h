@@ -47,6 +47,12 @@ void CeShowSoundConfigDialog(HWND owner);
  * to call every frame regardless of whether a device is open. */
 void CeAudioGetBufferStatus(int *active, unsigned *occupancyPercent, int *underrunLikely);
 
+/* How many waveOut buffers the drain thread has had to pad with silence
+ * (the ring ran dry) since the device was first opened, not counting the
+ * paused stretch (menu / settings dialogs). Only ever grows (wraps at
+ * 2^32); ce_main.c's perf log prints the difference every ~5s (v1.4.0). */
+unsigned CeAudioGetUnderrunCount(void);
+
 /* Tells the drain thread that retro_run() has stopped being called (the
  * touch-to-reveal menu / a settings dialog is up, ce_main.c's g_paused).
  * Ring will legitimately starve during this time since nothing is

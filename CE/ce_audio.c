@@ -87,6 +87,9 @@ static unsigned     s_coreRate     = 0;  /* last sample rate retro_get_system_av
 static HANDLE       s_audioThread  = NULL;
 static volatile int s_audioRunning = 0;
 static volatile int s_paused       = 0;  /* mirrors ce_main.c's g_paused - see CeAudioSetPaused */
+/* Starved buffers while not paused, for the perf log (ce_main.c) - read
+ * through CeAudioGetUnderrunCount(). Written by the drain thread only. */
+static volatile unsigned s_underrunTotal = 0;
 static volatile int s_startFadeIn  = 0;  /* set by CeAudioResetStream: fade in the next game's first real audio */
 static CeAudioBuffer s_buffers[CE_AUDIO_NUM_BUFFERS];
 
@@ -228,6 +231,11 @@ size_t CeAudioPushSamples(const int16_t *data, size_t frames)
     LeaveCriticalSection(&s_ringCs);
 
     return frames;
+}
+
+unsigned CeAudioGetUnderrunCount(void)
+{
+    return s_underrunTotal;
 }
 
 void CeAudioGetBufferStatus(int *active, unsigned *occupancyPercent, int *underrunLikely)
@@ -379,6 +387,8 @@ static DWORD WINAPI CeAudioThreadProc(LPVOID param)
              * read (a single long settings-dialog visit could log
              * hundreds of these). Still play the silence (buf->data
              * below), just don't count it. */
+            if (!s_paused)
+                s_underrunTotal++;
             if (!s_paused && (++s_underrunCount % 500) == 1)
                 CeLog("CeAudioThreadProc: audio underrun (count=%u), fading to silence",
                       s_underrunCount);
