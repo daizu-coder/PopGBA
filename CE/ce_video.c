@@ -814,6 +814,12 @@ static void ApplyVideoConfigLanguage(HWND hDlg)
      * repainted by WM_PAINT via CeBmpFontPaintLabel(). */
     for (i = 0; i < CE_VIDEO_LABEL_COUNT; i++)
         ShowWindow(GetDlgItem(hDlg, kVideoLabelIds[i]), SW_HIDE);
+    /* The hidden LTEXTs are painted only by this dialog's WM_PAINT
+     * (transparent, no background erase - see ce_bmpfont.c), so a
+     * language toggle must repaint the whole dialog or the captions keep
+     * the old language (v1.4.1, found on hardware; same as the sister
+     * PopGB v1.5.0 and this port's ApplyMainMenuLanguage()). */
+    InvalidateRect(hDlg, NULL, TRUE);
 }
 
 /* Re-run every time the language spinner is toggled ("-"/"+" tap or
